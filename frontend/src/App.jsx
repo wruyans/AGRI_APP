@@ -1,5 +1,5 @@
 // frontend/src/App.jsx
-import React, { useEffect } from "react";
+import React, { useState } from "react";
 import {
   BrowserRouter,
   Routes,
@@ -14,7 +14,7 @@ import Login from "./pages/Login";
 import Dashboard from "./pages/Dashboard";
 import ItemsPage from "./pages/ItemsPage";
 import TareasPage from "./pages/TareasPage";
-import LotesPage from "./pages/LotesPage";
+import LotesPage from "./pages/LotesPage"; // si no existe, puedes remover esta import
 import SiembrasPage from "./pages/SiembrasPage";
 import AdminUsersPage from "./pages/AdminUsersPage";
 import AdminUserCreatePage from "./pages/AdminUserCreatePage";
@@ -44,73 +44,91 @@ function LeafLogo({ className = "h-7 w-7 text-green-600" }) {
   );
 }
 
-/* --------- Sidebar --------- */
-function Sidebar() {
+/* --------- Sidebar link styles --------- */
+const linkBase =
+  "flex items-center gap-2 px-3 py-2 rounded-md text-sm text-gray-700 hover:bg-gray-100 hover:text-gray-900";
+const linkActive = "bg-green-50 text-green-700";
+
+/* --------- Desktop Sidebar --------- */
+function DesktopSidebar() {
   const { hasRole } = useAuth();
 
-  const base =
-    "flex items-center gap-2 px-3 py-2 rounded-md text-sm text-gray-700 hover:bg-gray-100 hover:text-gray-900";
-  const active = "bg-green-50 text-green-700";
-
   return (
-    <aside className="fixed inset-y-0 left-0 w-64 bg-white border-r border-gray-200">
+    <aside className="hidden lg:block fixed inset-y-0 left-0 w-64 bg-white border-r border-gray-200">
       <div className="h-14 flex items-center gap-2 px-4 border-b">
         <LeafLogo />
         <span className="text-lg font-semibold">AgriApp</span>
       </div>
-
       <nav className="p-2 space-y-1">
-        <NavLink to="/dashboard" className={({isActive}) => `${base} ${isActive?active:""}`}>Dashboard</NavLink>
-        <NavLink to="/lotes/seguimiento" className={({isActive}) => `${base} ${isActive?active:""}`}>Lotes</NavLink>
-        <NavLink to="/siembras" className={({isActive}) => `${base} ${isActive?active:""}`}>Siembras</NavLink>
-        <NavLink to="/tareas" className={({isActive}) => `${base} ${isActive?active:""}`}>Tareas</NavLink>
-
-        {/* ⬇️ NUEVO: enlace a Incidencias */}
-        <NavLink to="/incidencias" className={({isActive}) => `${base} ${isActive?active:""}`}>Incidencias</NavLink>
-
-        <NavLink to="/items" className={({isActive}) => `${base} ${isActive?active:""}`}>Items</NavLink>
-        <NavLink to="/inventario/insumos" className={({isActive}) => `${base} ${isActive?active:""}`}>Insumos</NavLink>
-        <NavLink to="/inventario/movimientos" className={({isActive}) => `${base} ${isActive?active:""}`}>Movimientos</NavLink>
-        <NavLink to="/proveedores" className={({isActive}) => `${base} ${isActive?active:""}`}>Proveedores</NavLink>
+        <NavLink to="/dashboard" className={({isActive}) => `${linkBase} ${isActive?linkActive:""}`}>Dashboard</NavLink>
+        <NavLink to="/lotes/seguimiento" className={({isActive}) => `${linkBase} ${isActive?linkActive:""}`}>Lotes</NavLink>
+        <NavLink to="/siembras" className={({isActive}) => `${linkBase} ${isActive?linkActive:""}`}>Siembras</NavLink>
+        <NavLink to="/tareas" className={({isActive}) => `${linkBase} ${isActive?linkActive:""}`}>Tareas</NavLink>
+        <NavLink to="/items" className={({isActive}) => `${linkBase} ${isActive?linkActive:""}`}>Items</NavLink>
+        <NavLink to="/inventario/insumos" className={({isActive}) => `${linkBase} ${isActive?linkActive:""}`}>Insumos</NavLink>
+        <NavLink to="/inventario/movimientos" className={({isActive}) => `${linkBase} ${isActive?linkActive:""}`}>Movimientos</NavLink>
+        <NavLink to="/proveedores" className={({isActive}) => `${linkBase} ${isActive?linkActive:""}`}>Proveedores</NavLink>
+        <NavLink to="/incidencias" className={({isActive}) => `${linkBase} ${isActive?linkActive:""}`}>Incidencias</NavLink>
         {hasRole("ADMIN") && (
-          <NavLink to="/admin/users" className={({isActive}) => `${base} ${isActive?active:""}`}>Usuarios</NavLink>
+          <NavLink to="/admin/users" className={({isActive}) => `${linkBase} ${isActive?linkActive:""}`}>Usuarios</NavLink>
         )}
       </nav>
     </aside>
   );
 }
 
-/* --------- Shell con topbar y (NUEVO) SSE de incidencias --------- */
+/* --------- Mobile Sidebar (off-canvas) --------- */
+function MobileSidebar({ open, onClose }) {
+  const { hasRole } = useAuth();
+
+  return (
+    <>
+      {/* Overlay */}
+      <div
+        className={`lg:hidden fixed inset-0 bg-black/40 z-40 transition-opacity ${open ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"}`}
+        onClick={onClose}
+      />
+      {/* Drawer */}
+      <aside
+        className={`lg:hidden fixed z-50 inset-y-0 left-0 w-64 bg-white border-r border-gray-200 transform transition-transform ${open ? "translate-x-0" : "-translate-x-full"}`}
+        aria-hidden={!open}
+      >
+        <div className="h-14 flex items-center justify-between gap-2 px-4 border-b">
+          <div className="flex items-center gap-2">
+            <LeafLogo />
+            <span className="text-lg font-semibold">AgriApp</span>
+          </div>
+          <button
+            onClick={onClose}
+            className="rounded-md p-2 text-gray-500 hover:bg-gray-100"
+          >
+            ✕
+          </button>
+        </div>
+        <nav className="p-2 space-y-1">
+          <NavLink onClick={onClose} to="/dashboard" className={({isActive}) => `${linkBase} ${isActive?linkActive:""}`}>Dashboard</NavLink>
+          <NavLink onClick={onClose} to="/lotes/seguimiento" className={({isActive}) => `${linkBase} ${isActive?linkActive:""}`}>Lotes</NavLink>
+          <NavLink onClick={onClose} to="/siembras" className={({isActive}) => `${linkBase} ${isActive?linkActive:""}`}>Siembras</NavLink>
+          <NavLink onClick={onClose} to="/tareas" className={({isActive}) => `${linkBase} ${isActive?linkActive:""}`}>Tareas</NavLink>
+          <NavLink onClick={onClose} to="/items" className={({isActive}) => `${linkBase} ${isActive?linkActive:""}`}>Items</NavLink>
+          <NavLink onClick={onClose} to="/inventario/insumos" className={({isActive}) => `${linkBase} ${isActive?linkActive:""}`}>Insumos</NavLink>
+          <NavLink onClick={onClose} to="/inventario/movimientos" className={({isActive}) => `${linkBase} ${isActive?linkActive:""}`}>Movimientos</NavLink>
+          <NavLink onClick={onClose} to="/proveedores" className={({isActive}) => `${linkBase} ${isActive?linkActive:""}`}>Proveedores</NavLink>
+          <NavLink onClick={onClose} to="/incidencias" className={({isActive}) => `${linkBase} ${isActive?linkActive:""}`}>Incidencias</NavLink>
+          {hasRole("ADMIN") && (
+            <NavLink onClick={onClose} to="/admin/users" className={({isActive}) => `${linkBase} ${isActive?linkActive:""}`}>Usuarios</NavLink>
+          )}
+        </nav>
+      </aside>
+    </>
+  );
+}
+
+/* --------- Topbar + Shell responsive --------- */
 function AuthShell({ children }) {
   const { booting, isAuthenticated, profile, logout } = useAuth();
   const { pathname } = useLocation();
-
-  useEffect(() => {
-    if (!isAuthenticated) return;
-    let es;
-    try {
-      // Escucha incidencias en tiempo real
-      es = new EventSource("/api/incidencias/stream", { withCredentials: true });
-      es.addEventListener("incidencia", (ev) => {
-        const data = (() => { try { return JSON.parse(ev.data || "{}"); } catch { return {}; }})();
-        // Notificación nativa (si el usuario lo permite)
-        if ("Notification" in window) {
-          if (Notification.permission === "granted") {
-            new Notification(`Incidencia: ${data.tipo || "Nueva"}`, {
-              body: data.descripcion || "",
-            });
-          } else if (Notification.permission !== "denied") {
-            Notification.requestPermission();
-          }
-        }
-        // también podrías disparar un sonido o un toast aquí
-        console.log("Incidencia recibida:", data);
-      });
-    } catch (e) {
-      console.warn("SSE incidencias no disponible:", e?.message);
-    }
-    return () => { if (es) es.close(); };
-  }, [isAuthenticated]);
+  const [openMobile, setOpenMobile] = useState(false);
 
   if (booting) return null;
   if (!isAuthenticated || pathname.startsWith("/login")) {
@@ -119,23 +137,45 @@ function AuthShell({ children }) {
 
   return (
     <div className="min-h-screen bg-gray-50">
-      <Sidebar />
-      <main className="ml-64">
-        {/* cabecera superior a la derecha: email + botón salir */}
-        <div className="h-14 bg-white border-b border-gray-200 flex items-center justify-end px-4 gap-3">
-          <span className="hidden sm:block text-sm text-gray-600">
-            {profile?.email}
-          </span>
+      {/* Sidebars */}
+      <DesktopSidebar />
+      <MobileSidebar open={openMobile} onClose={() => setOpenMobile(false)} />
+
+      <main className="lg:ml-64">
+        {/* Topbar */}
+        <div className="h-14 bg-white border-b border-gray-200 flex items-center justify-between px-4 gap-3">
+          {/* Burger solo en mobile */}
           <button
-            onClick={logout}
-            className="inline-flex items-center rounded-md bg-red-600 text-white text-sm px-3 py-2 hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500"
+            onClick={() => setOpenMobile(true)}
+            className="lg:hidden inline-flex items-center justify-center rounded-md p-2 text-gray-600 hover:bg-gray-100"
+            aria-label="Abrir menú"
           >
-            Cerrar Sesión
+            <svg className="h-6 w-6" viewBox="0 0 24 24" fill="none">
+              <path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+            </svg>
           </button>
+
+          {/* Título de la página actual (opcional podrías leerlo del children) */}
+          <div className="hidden sm:block text-sm font-medium text-gray-700 truncate">
+            {pathname}
+          </div>
+
+          {/* Perfil + salir */}
+          <div className="flex items-center gap-3">
+            <span className="hidden sm:block text-sm text-gray-600 max-w-[40ch] truncate">
+              {profile?.email}
+            </span>
+            <button
+              onClick={logout}
+              className="inline-flex items-center rounded-md bg-red-600 text-white text-sm px-3 py-2 hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500"
+            >
+              Cerrar Sesión
+            </button>
+          </div>
         </div>
 
-        {/* Contenido de páginas */}
-        <div className="p-4">{children}</div>
+        {/* Contenido */}
+        <div className="p-4 md:p-6">{children}</div>
       </main>
     </div>
   );
@@ -205,6 +245,15 @@ export default function App() {
             />
 
             <Route
+              path="/incidencias"
+              element={
+                <RequireAuth roles={["ADMIN","ENCARGADO","OPERARIO","ADMINISTRATIVO"]}>
+                  <IncidenciasPage />
+                </RequireAuth>
+              }
+            />
+
+            <Route
               path="/admin/users"
               element={
                 <RequireAuth roles={["ADMIN"]}>
@@ -243,16 +292,6 @@ export default function App() {
               element={
                 <RequireAuth roles={["ADMIN","ENCARGADO","OPERARIO","ADMINISTRATIVO"]}>
                   <ProveedoresPage />
-                </RequireAuth>
-              }
-            />
-
-            {/* ⬇️ NUEVO: ruta de Incidencias */}
-            <Route
-              path="/incidencias"
-              element={
-                <RequireAuth roles={["ADMIN","ENCARGADO","OPERARIO","ADMINISTRATIVO"]}>
-                  <IncidenciasPage />
                 </RequireAuth>
               }
             />
